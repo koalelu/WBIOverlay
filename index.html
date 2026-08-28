@@ -1,0 +1,2565 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Quiztendo – Raster & Buzzer</title>
+  <style>
+    :root {
+      --bg: #4a0e0e;
+      --bg-dark: #2a0808;
+      --accent: #ff1744;
+      --green: #1b5e20;
+      --green-hover: #2e7d32;
+      --green-locked: #0d3b10;
+      --text: #ffffff;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 107, 107, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, var(--bg-dark) 0%, var(--bg) 50%, #5c1212 100%);
+      min-height: 100vh;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    body.obs-mode {
+      background: transparent !important;
+      padding: 0;
+      overflow: hidden;
+      min-height: 100vh;
+      width: 100vw;
+    }
+
+    html.obs-mode,
+    body.obs-mode {
+      background: transparent !important;
+    }
+
+    .logo {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 90px;
+      height: auto;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
+      z-index: 10;
+    }
+
+    @media (min-width: 600px) {
+      .logo { width: 120px; }
+    }
+
+    h1 {
+      margin-top: 80px;
+      font-size: clamp(1.3rem, 4.5vw, 1.9rem);
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      opacity: 0.8;
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      width: 100%;
+      max-width: 960px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .status {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 1.05rem;
+      min-height: 1.4em;
+      font-weight: 600;
+    }
+
+    .status.locked { color: #81c784; }
+    .status.open { color: #ffab91; }
+    .status.someone { color: #ffd54f; }
+
+    /* ===== Login ===== */
+    .login-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 70vh;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .login-wrap h1 { margin-top: 0; margin-bottom: 8px; }
+
+    .login-card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      width: 100%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .login-card label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+      opacity: 0.9;
+    }
+
+    .login-card input[type="password"] {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(0,0,0,0.35);
+      color: white;
+      font-size: 1.15rem;
+      letter-spacing: 0.2em;
+      text-align: center;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .login-card input[type="password"]:focus {
+      border-color: #ff1744;
+      box-shadow: 0 0 0 3px rgba(255, 23, 68, 0.3);
+    }
+
+    .login-error {
+      color: #ff8a80;
+      font-size: 0.9rem;
+      text-align: center;
+      min-height: 1.3em;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .login-btn {
+      width: 100%;
+      background: linear-gradient(145deg, #ff1744, #d50000);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 23, 68, 0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 23, 68, 0.55);
+    }
+
+    /* ===== Home ===== */
+    .home-links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .home-links a {
+      display: block;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      text-align: center;
+    }
+
+    .home-links a.player {
+      background: #ff1744;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(255, 23, 68, 0.45);
+    }
+
+    .home-links a.admin {
+      background: var(--green);
+      color: white;
+      margin-top: 4px;
+    }
+
+    .home-links a.obs {
+      background: #0d47a1;
+      color: white;
+      margin-top: 4px;
+    }
+
+    .room-badge {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      word-break: break-all;
+      text-align: center;
+    }
+
+    .room-badge strong { color: #ffcdd2; }
+
+    .sync-status {
+      font-size: 0.75rem;
+      opacity: 0.7;
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .sync-status.ok { color: #81c784; }
+    .sync-status.err { color: #ff8a80; }
+
+    .note {
+      margin-top: 20px;
+      font-size: 0.8rem;
+      opacity: 0.65;
+      text-align: center;
+      max-width: 560px;
+      line-height: 1.4;
+    }
+
+    .links {
+      margin-top: 24px;
+      text-align: center;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .links a {
+      display: inline-block;
+      margin: 6px;
+      padding: 10px 16px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: #ffcdd2;
+      text-decoration: none;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .links a:hover { background: rgba(255,255,255,0.18); }
+
+    /* ===== Admin Grid 5x5 ===== */
+    .admin-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      width: 100%;
+      max-width: 980px;
+    }
+
+    .grid-section {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .grid-section h2 {
+      font-size: 1.15rem;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .grid-5x5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+    }
+
+    .grid-cell {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background: rgba(0,0,0,0.35);
+      border: 2px dashed rgba(255,255,255,0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .grid-cell:hover {
+      border-color: var(--accent);
+      transform: scale(1.03);
+    }
+
+    .grid-cell img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .grid-cell .placeholder {
+      font-size: 0.75rem;
+      opacity: 0.5;
+      text-align: center;
+      padding: 4px;
+      pointer-events: none;
+    }
+
+    .grid-cell input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(145deg, #ff1744, #d50000);
+      color: white;
+      box-shadow: 0 4px 14px rgba(255, 23, 68, 0.4);
+    }
+
+    .btn-green {
+      background: linear-gradient(145deg, var(--green), #2e7d32);
+      color: white;
+      box-shadow: 0 4px 14px rgba(27, 94, 32, 0.45);
+    }
+
+    .btn-red {
+      background: linear-gradient(145deg, #b71c1c, #c62828);
+      color: white;
+      box-shadow: 0 4px 14px rgba(183, 28, 28, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.12);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .buzzer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .player-status-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 700px) {
+      .player-status-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    .pstat {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .pstat .name { font-size: 0.9rem; opacity: 0.85; margin-bottom: 6px; }
+    .pstat .buzz {
+      font-size: 1.4rem;
+      font-weight: 800;
+      min-height: 1.4em;
+    }
+    .pstat .buzz.on { color: #00e676; text-shadow: 0 0 10px #00e676; }
+    .pstat .buzz.off { opacity: 0.4; }
+
+    /* ===== Player Room ===== */
+    .player-room {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      width: 100%;
+      max-width: 1100px;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .buzzer-side {
+      flex: 0 0 auto;
+      width: min(280px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+    }
+
+    .grid-side {
+      flex: 1 1 380px;
+      max-width: 560px;
+      width: 100%;
+    }
+
+    .solution-slot-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .solution-clear-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: rgba(255,255,255,0.12);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.25);
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .solution-clear-btn:hover:not(:disabled) {
+      background: rgba(255,255,255,0.2);
+      transform: translateY(-1px);
+    }
+
+    .solution-clear-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .solution-slot {
+      width: 230px;
+      height: 230px;
+      border-radius: 16px;
+      background: #2a2a2a;
+      border: 2px dashed rgba(100, 180, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .solution-slot .plus {
+      font-size: 5rem;
+      font-weight: 300;
+      color: #64b5f6;
+      line-height: 1;
+      user-select: none;
+      opacity: 0.85;
+    }
+
+    .solution-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .solution-slot.filled {
+      border-style: solid;
+      border-color: rgba(100, 180, 255, 0.55);
+    }
+
+    .solution-hint {
+      font-size: 0.75rem;
+      opacity: 0.65;
+      text-align: center;
+      max-width: 220px;
+      line-height: 1.3;
+    }
+
+    .buzzer-btn {
+      width: 250px;
+      height: 250px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ff5252, #c62828 55%, #7f0000);
+      border: 7px solid #ff8a80;
+      color: #fff;
+      font-size: 6.5rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 0 0 4px rgba(255, 23, 68, 0.35),
+        0 8px 28px rgba(0,0,0,0.45),
+        inset 0 -8px 16px rgba(0,0,0,0.25);
+      transition: transform 0.12s, box-shadow 0.2s, filter 0.2s;
+      user-select: none;
+      position: relative;
+      outline: none;
+    }
+
+    .volume-control {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 50;
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      backdrop-filter: blur(8px);
+    }
+
+    .volume-control label {
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+
+    .volume-control input[type="range"] {
+      width: 100px;
+      accent-color: #ff1744;
+      cursor: pointer;
+    }
+
+    .volume-control .vol-value {
+      min-width: 2.2em;
+      text-align: right;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    #obs-sound-panel {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: 280px;
+      background: rgba(30, 8, 8, 0.95);
+      border: 1px solid rgba(255, 80, 80, 0.5);
+      border-radius: 16px;
+      padding: 16px;
+      z-index: 110;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      display: none;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    #obs-sound-panel.open { display: block; }
+
+    #obs-sound-panel h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    #obs-sound-panel label {
+      display: block;
+      margin-bottom: 6px;
+      opacity: 0.85;
+      font-size: 0.85rem;
+    }
+
+    #obs-sound-panel input[type="range"] {
+      width: 100%;
+      accent-color: #ff1744;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    #obs-sound-panel .panel-hint {
+      font-size: 0.75rem;
+      opacity: 0.6;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+
+    .buzzer-btn .mark {
+      line-height: 1;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      transform: translateY(-4px);
+    }
+
+    .buzzer-btn:not(:disabled):hover {
+      transform: scale(1.05);
+    }
+
+    .buzzer-btn:not(:disabled):active {
+      transform: scale(0.96);
+    }
+
+    .buzzer-btn:disabled {
+      filter: grayscale(0.7) brightness(0.55);
+      cursor: not-allowed;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    /* Alarm-Aura wenn freigeschaltet und noch nicht gedrückt */
+    .buzzer-btn.armed {
+      animation: pulse-aura 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pulse-aura {
+      0%, 100% {
+        box-shadow:
+          0 0 0 4px rgba(255, 23, 68, 0.4),
+          0 0 18px 6px rgba(255, 23, 68, 0.55),
+          0 8px 28px rgba(0,0,0,0.45),
+          inset 0 -8px 16px rgba(0,0,0,0.25);
+      }
+      50% {
+        box-shadow:
+          0 0 0 10px rgba(255, 23, 68, 0.15),
+          0 0 36px 14px rgba(255, 80, 80, 0.7),
+          0 8px 28px rgba(0,0,0,0.45),
+          inset 0 -8px 16px rgba(0,0,0,0.25);
+      }
+    }
+
+    .buzzer-btn.buzzed {
+      background: radial-gradient(circle at 35% 30%, #69f0ae, #00c853 55%, #1b5e20);
+      border-color: #b9f6ca;
+      animation: none;
+      box-shadow:
+        0 0 0 6px rgba(0, 230, 118, 0.45),
+        0 0 28px 8px rgba(0, 230, 118, 0.5),
+        0 8px 28px rgba(0,0,0,0.4);
+    }
+
+    .player-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .player-cell {
+      aspect-ratio: 1 / 1;
+      background: rgba(40, 20, 20, 0.5);
+      border: none;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.2s, filter 0.2s, background 0.25s;
+      position: relative;
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .player-cell:hover {
+      transform: scale(1.08);
+      z-index: 2;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+
+    .player-cell img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 10px;
+      transition: filter 0.2s, opacity 0.2s;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    .player-cell.dimmed img {
+      filter: grayscale(1);
+      opacity: 0.45;
+    }
+
+    .player-cell.in-solution {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .player-cell.in-solution img {
+      filter: grayscale(1);
+      opacity: 0.5;
+    }
+
+    .player-cell.empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.35;
+      font-size: 0.7rem;
+      pointer-events: none;
+      background: rgba(0,0,0,0.2);
+      border-radius: 10px;
+    }
+
+    .player-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 80px;
+      margin-bottom: 8px;
+      width: 100%;
+      max-width: 1100px;
+      padding: 0 8px;
+    }
+
+    .player-title-row h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 4.5vw, 1.9rem);
+    }
+
+    .grid-bulk-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-all-gray {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #3a3a3a;
+      color: #d0d0d0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .btn-all-gray:hover {
+      background: #4a4a4a;
+      transform: translateY(-1px);
+    }
+
+    .btn-all-color {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #e53935;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .btn-all-color:hover {
+      background: #ef5350;
+      transform: translateY(-1px);
+    }
+
+    /* ===== OBS ===== */
+    #obs-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .obs-buzzer-box {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: left 0.12s, top 0.12s;
+    }
+
+    .obs-buzzer-box.edit-mode {
+      pointer-events: auto;
+      cursor: move;
+    }
+
+    .obs-circle {
+      border-radius: 18%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+      user-select: none;
+      background: transparent;
+      border: 3px solid rgba(255,255,255,0.25);
+      transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+      line-height: 1;
+      overflow: hidden;
+    }
+
+    .obs-circle .mark {
+      font-size: 0.7em;
+      transform: translateY(-0.05em);
+      color: #fff;
+      opacity: 1;
+    }
+
+    .obs-circle.active {
+      border-color: currentColor;
+      background: currentColor;
+      box-shadow:
+        0 0 6px currentColor,
+        0 2px 10px rgba(0,0,0,0.3);
+      animation: blink-box 0.7s ease-in-out infinite;
+    }
+
+    .obs-circle.active .mark {
+      color: #fff;
+      text-shadow: 0 0 4px rgba(0,0,0,0.5);
+    }
+
+    /* Gesamtes Element (Farbe + !) gleichzeitig ein-/ausblenden */
+    @keyframes blink-box {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.12; }
+    }
+
+    .obs-circle.solution-img {
+      border: none;
+      background: transparent;
+      box-shadow:
+        0 0 0 2px rgba(255,255,255,0.15),
+        0 4px 18px rgba(0,0,0,0.65),
+        0 0 28px rgba(0,0,0,0.45);
+      animation: none;
+      opacity: 1;
+      padding: 0;
+    }
+
+    .obs-circle.solution-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 18%;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    }
+
+    #obs-panel {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      width: auto;
+      max-width: none;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      background: rgba(30, 8, 8, 0.95);
+      border: 1px solid rgba(255, 80, 80, 0.5);
+      border-radius: 16px;
+      padding: 16px;
+      z-index: 100;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      display: none;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    #obs-panel.open { display: block; }
+
+    #obs-panel .obs-panel-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      #obs-panel .obs-panel-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    #obs-panel .obs-player-col {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    #obs-panel .obs-player-col h4 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      text-align: center;
+      opacity: 0.95;
+    }
+
+    #obs-panel h3 { margin-bottom: 12px; font-size: 1.1rem; }
+
+    #obs-panel .panel-section {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    #obs-panel label {
+      display: block;
+      margin-bottom: 4px;
+      opacity: 0.85;
+      font-size: 0.85rem;
+    }
+
+    #obs-panel input[type="number"] {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0,0,0,0.35);
+      color: white;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
+    .color-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.1s, border-color 0.1s;
+    }
+
+    .color-swatch:hover { transform: scale(1.15); }
+    .color-swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.4);
+    }
+
+    .panel-btn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      font-size: 0.9rem;
+    }
+
+    .panel-btn.primary { background: #ff1744; color: white; }
+    .panel-btn.secondary {
+      background: rgba(255,255,255,0.12);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .panel-hint {
+      font-size: 0.75rem;
+      opacity: 0.6;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+
+    .name-input {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(0,0,0,0.3);
+      color: white;
+      font-size: 0.95rem;
+      text-align: center;
+      margin-bottom: 8px;
+      outline: none;
+    }
+
+    .name-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(255, 23, 68, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <img src="logo.png" alt="Quiztendo" class="logo" id="logo" onerror="this.style.display='none'">
+
+  <div id="app"></div>
+  <div id="obs-stage"></div>
+  <div id="obs-panel"></div>
+  <div id="obs-sound-panel"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // ===== Auth =====
+    const AUTH_KEY = 'quiztendo_buzzer_auth_v1';
+    const SITE_PASSWORD = 'QA!';
+
+    function isAuthenticated() {
+      try { return sessionStorage.getItem(AUTH_KEY) === '1'; }
+      catch (e) { return false; }
+    }
+
+    function setAuthenticated() {
+      try { sessionStorage.setItem(AUTH_KEY, '1'); } catch (e) {}
+    }
+
+    // ===== Supabase =====
+    const SUPABASE_URL = 'https://tydcmhxjjjaifzkrtevb.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR5ZGNtaHhqamphaWZ6a3J0ZXZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc3NTY0OTEsImV4cCI6MjEwMzMzMjQ5MX0.JtFDLU3L_hJilAEvnrKO_7QYTFlziZIYJixGXg0_QJk';
+
+    const { createClient } = supabase;
+    const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // ===== Room + State =====
+    const LOCAL_ROOM_KEY = 'quiztendo_buzzer_room_v1';
+    const LOCAL_CACHE_KEY = 'quiztendo_buzzer_state_v1';
+    const LOCAL_GRID_KEY = 'quiztendo_buzzer_grid_v1'; // Bilder separat – nicht im Supabase-State
+
+    const DEFAULT_NAMES = {
+      1: 'Spieler 1',
+      2: 'Spieler 2',
+      3: 'Spieler 3',
+      4: 'Spieler 4'
+    };
+
+    // OBS-Farben: Rot-, Grün-, Gelb-, Blau-Töne
+    const COLOR_PALETTE = [
+      '#ff1744', '#c62828', '#b71c1c', '#e53935',
+      '#00e676', '#2e7d32', '#00c853', '#69f0ae',
+      '#ffeb3b', '#f9a825', '#ffc107', '#ffee58',
+      '#2196f3', '#1565c0', '#03a9f4', '#40c4ff'
+    ];
+
+    const DEFAULT_OBS = {
+      1: { x: 12, y: 35, size: 110, color: '#ff1744' },
+      2: { x: 34, y: 35, size: 110, color: '#00e676' },
+      3: { x: 56, y: 35, size: 110, color: '#ffeb3b' },
+      4: { x: 78, y: 35, size: 110, color: '#2196f3' }
+    };
+
+    let roomId = null;
+    let stateCache = null;
+    let lastRemoteHash = '';
+    let syncStatus = 'init';
+    let isSaving = false;
+    let realtimeChannel = null;
+
+    // Lokaler Dim-Status pro Zelle (nur im jeweiligen Browser, nicht global)
+    let localDim = Array(25).fill(false);
+    // Lokales Lösungsfeld: Index im 5x5-Raster (oder null)
+    let localSolutionIndex = null;
+    // Durchschnittsfarben der Rasterbilder (für Zell-Hintergrund)
+    let cellColorCache = {};
+    let longPressTimer = null;
+    let longPressFired = false;
+    const LONG_PRESS_MS = 480;
+
+    // ===== Sound =====
+    const VOLUME_KEY = 'quiztendo_buzzer_volume_v1';
+    let buzzerVolume = 0.7;
+    try {
+      const v = localStorage.getItem(VOLUME_KEY);
+      if (v !== null) {
+        const n = parseFloat(v);
+        if (!isNaN(n) && n >= 0 && n <= 1) buzzerVolume = n;
+      }
+    } catch (e) {}
+
+    let audioCtx = null;
+    let lastBuzzSoundHash = '';
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+          console.warn('AudioContext not available', e);
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function setBuzzerVolume(v) {
+      buzzerVolume = Math.max(0, Math.min(1, v));
+      try { localStorage.setItem(VOLUME_KEY, String(buzzerVolume)); } catch (e) {}
+    }
+
+    /** Klassischer Quiz-Buzzer-Sound (synthetisiert) */
+    function playBuzzerSound() {
+      const ctx = getAudioCtx();
+      if (!ctx || buzzerVolume <= 0) return;
+      try {
+        const now = ctx.currentTime;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0, now);
+        master.gain.linearRampToValueAtTime(buzzerVolume * 0.85, now + 0.01);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        master.connect(ctx.destination);
+
+        const osc1 = ctx.createOscillator();
+        osc1.type = 'square';
+        osc1.frequency.setValueAtTime(180, now);
+        osc1.frequency.linearRampToValueAtTime(90, now + 0.35);
+        const g1 = ctx.createGain();
+        g1.gain.setValueAtTime(0.55, now);
+        osc1.connect(g1);
+        g1.connect(master);
+
+        const osc2 = ctx.createOscillator();
+        osc2.type = 'sawtooth';
+        osc2.frequency.setValueAtTime(360, now);
+        osc2.frequency.linearRampToValueAtTime(120, now + 0.3);
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.25, now);
+        osc2.connect(g2);
+        g2.connect(master);
+
+        const osc3 = ctx.createOscillator();
+        osc3.type = 'triangle';
+        osc3.frequency.setValueAtTime(80, now);
+        const g3 = ctx.createGain();
+        g3.gain.setValueAtTime(0.2, now);
+        g3.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc3.connect(g3);
+        g3.connect(master);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc3.start(now);
+        osc1.stop(now + 0.5);
+        osc2.stop(now + 0.5);
+        osc3.stop(now + 0.5);
+      } catch (e) {
+        console.warn('playBuzzerSound failed', e);
+      }
+    }
+
+    function anyoneBuzzed(state) {
+      if (!state || !state.players) return false;
+      for (let i = 1; i <= 4; i++) {
+        if (state.players[i] && state.players[i].buzzed) return true;
+      }
+      return false;
+    }
+
+    function getBuzzedPlayer(state) {
+      if (!state || !state.players) return null;
+      for (let i = 1; i <= 4; i++) {
+        if (state.players[i] && state.players[i].buzzed) {
+          return { id: i, name: state.players[i].name || DEFAULT_NAMES[i] };
+        }
+      }
+      return null;
+    }
+
+    function buzzHash(state) {
+      if (!state || !state.players) return '';
+      const parts = [];
+      for (let i = 1; i <= 4; i++) {
+        if (state.players[i] && state.players[i].buzzed) parts.push(String(i));
+      }
+      return parts.join(',');
+    }
+
+    function maybePlayBuzzSound(state) {
+      const h = buzzHash(state);
+      if (h && h !== lastBuzzSoundHash) {
+        lastBuzzSoundHash = h;
+        playBuzzerSound();
+      } else if (!h) {
+        lastBuzzSoundHash = '';
+      }
+    }
+
+    function makeDefaultState() {
+      return {
+        players: {
+          1: { name: DEFAULT_NAMES[1], buzzed: false, solutionIndex: null, buzzedAt: null },
+          2: { name: DEFAULT_NAMES[2], buzzed: false, solutionIndex: null, buzzedAt: null },
+          3: { name: DEFAULT_NAMES[3], buzzed: false, solutionIndex: null, buzzedAt: null },
+          4: { name: DEFAULT_NAMES[4], buzzed: false, solutionIndex: null, buzzedAt: null }
+        },
+        buzzerLocked: true,
+        // grid wird NICHT mehr in Supabase gespeichert – nur lokal + Broadcast
+        gridPublished: false,
+        gridVersion: 0,
+        obs: JSON.parse(JSON.stringify(DEFAULT_OBS))
+      };
+    }
+
+    function normalizeState(s) {
+      if (!s || !s.players) s = makeDefaultState();
+      for (let i = 1; i <= 4; i++) {
+        if (!s.players[i]) s.players[i] = { name: DEFAULT_NAMES[i], buzzed: false, solutionIndex: null, buzzedAt: null };
+        if (s.players[i].name === undefined) s.players[i].name = DEFAULT_NAMES[i];
+        if (s.players[i].buzzed === undefined) s.players[i].buzzed = false;
+        if (s.players[i].solutionIndex === undefined) s.players[i].solutionIndex = null;
+        if (s.players[i].buzzedAt === undefined) s.players[i].buzzedAt = null;
+      }
+      // Alte States mit grid-Array: Bilder rauswerfen (wandern in Local-Grid)
+      if (Array.isArray(s.grid) && s.grid.some(x => x)) {
+        try {
+          const existing = loadLocalGrid();
+          const hasLocal = existing && existing.some(x => x);
+          if (!hasLocal) saveLocalGrid(s.grid);
+        } catch (e) {}
+      }
+      delete s.grid; // nie wieder im Sync-State
+      if (s.gridPublished === undefined) s.gridPublished = false;
+      if (s.gridVersion === undefined) s.gridVersion = 0;
+      if (s.buzzerLocked === undefined) s.buzzerLocked = true;
+      if (!s.obs) s.obs = JSON.parse(JSON.stringify(DEFAULT_OBS));
+      for (let i = 1; i <= 4; i++) {
+        if (!s.obs[i]) s.obs[i] = { ...DEFAULT_OBS[i] };
+      }
+      return s;
+    }
+
+    function saveLocalGrid(images) {
+      try {
+        const key = LOCAL_GRID_KEY + (roomId ? '_' + roomId : '');
+        localStorage.setItem(key, JSON.stringify(images || Array(25).fill(null)));
+      } catch (e) {
+        console.warn('saveLocalGrid failed (Quota?)', e);
+      }
+    }
+
+    function loadLocalGrid() {
+      try {
+        const key = LOCAL_GRID_KEY + (roomId ? '_' + roomId : '');
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length === 25) return arr;
+        }
+      } catch (e) {}
+      return Array(25).fill(null);
+    }
+
+    function getGridImages() {
+      return loadLocalGrid();
+    }
+
+    function getRoomFromUrl() {
+      const p = new URLSearchParams(window.location.search);
+      return p.get('room') || null;
+    }
+
+    function getLocalRoom() {
+      try { return localStorage.getItem(LOCAL_ROOM_KEY); } catch (e) { return null; }
+    }
+
+    function setLocalRoom(id) {
+      try { localStorage.setItem(LOCAL_ROOM_KEY, id); } catch (e) {}
+    }
+
+    function saveLocalCache(state) {
+      try { localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+        if (raw) return normalizeState(JSON.parse(raw));
+      } catch (e) {}
+      return makeDefaultState();
+    }
+
+    function generateRoomId() {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      let id = '';
+      for (let i = 0; i < 8; i++) id += chars[Math.floor(Math.random() * chars.length)];
+      return id;
+    }
+
+    function stateHash(s) {
+      return JSON.stringify(s);
+    }
+
+    async function createRemoteRoom() {
+      const id = generateRoomId();
+      const init = stateForRemote(makeDefaultState());
+      const { data, error } = await sb.from('rooms').insert({ id, state: init }).select('id').single();
+      if (error) {
+        console.error('createRemoteRoom error:', error);
+        throw error;
+      }
+      return data.id;
+    }
+
+    async function fetchRemoteState(id) {
+      const { data, error } = await sb
+        .from('rooms')
+        .select('state')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) {
+        console.error('fetchRemoteState error:', error);
+        throw error;
+      }
+      if (!data) return null;
+      return normalizeState(data.state);
+    }
+
+    /** State ohne Bilder für Supabase (immer schlank) */
+    function stateForRemote(state) {
+      const copy = {
+        players: state.players,
+        buzzerLocked: state.buzzerLocked,
+        gridPublished: state.gridPublished,
+        gridVersion: state.gridVersion || 0,
+        obs: state.obs
+      };
+      return copy;
+    }
+
+    async function pushRemoteState(id, state) {
+      const slim = stateForRemote(state);
+      const { error } = await sb
+        .from('rooms')
+        .update({ state: slim })
+        .eq('id', id);
+      if (error) {
+        console.error('pushRemoteState error:', error);
+        throw error;
+      }
+      return true;
+    }
+
+    /** Bild verkleinern + JPEG (für lokale Speicherung / Broadcast) */
+    function compressImage(dataUrl, maxSide, quality) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (!w || !h) {
+              resolve(dataUrl);
+              return;
+            }
+            const scale = Math.min(1, maxSide / Math.max(w, h));
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#1a0808';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (e) {
+            reject(e);
+          }
+        };
+        img.onerror = () => reject(new Error('Bild konnte nicht geladen werden'));
+        img.src = dataUrl;
+      });
+    }
+
+    function broadcastGrid() {
+      if (!realtimeChannel || !roomId) return;
+      const images = loadLocalGrid();
+      const state = getState();
+      try {
+        realtimeChannel.send({
+          type: 'broadcast',
+          event: 'grid',
+          payload: {
+            version: state.gridVersion || 0,
+            images: images
+          }
+        });
+      } catch (e) {
+        console.warn('broadcastGrid failed', e);
+      }
+    }
+
+    function requestGrid() {
+      if (!realtimeChannel || !roomId) return;
+      try {
+        realtimeChannel.send({
+          type: 'broadcast',
+          event: 'request-grid',
+          payload: { from: mode }
+        });
+      } catch (e) {
+        console.warn('requestGrid failed', e);
+      }
+    }
+
+    function subscribeToRoom(id) {
+      if (realtimeChannel) {
+        sb.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+
+      realtimeChannel = sb
+        .channel('buzzer-room:' + id)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'rooms',
+            filter: 'id=eq.' + id
+          },
+          (payload) => {
+            if (!payload.new || !payload.new.state) return;
+            const remote = normalizeState(payload.new.state);
+            const h = stateHash(remote);
+            if (h !== lastRemoteHash) {
+              lastRemoteHash = h;
+              stateCache = remote;
+              saveLocalCache(remote);
+              syncStatus = 'ok';
+              // Wenn Raster veröffentlicht, aber wir keine Bilder haben → anfordern
+              if (remote.gridPublished) {
+                const local = loadLocalGrid();
+                if (!local.some(x => x)) requestGrid();
+              }
+              window.dispatchEvent(new Event('buzzer-update'));
+            }
+          }
+        )
+        .on('broadcast', { event: 'grid' }, ({ payload }) => {
+          if (!payload || !Array.isArray(payload.images)) return;
+          saveLocalGrid(payload.images);
+          window.dispatchEvent(new Event('buzzer-update'));
+        })
+        .on('broadcast', { event: 'request-grid' }, () => {
+          // Jeder, der das Raster lokal hat, antwortet
+          const images = loadLocalGrid();
+          if (images.some(x => x)) broadcastGrid();
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            syncStatus = 'ok';
+            const st = getState();
+            if (st.gridPublished) {
+              const local = loadLocalGrid();
+              if (!local.some(x => x)) requestGrid();
+              else if (mode === 'admin') broadcastGrid(); // Admin teilt beim Join
+            }
+            window.dispatchEvent(new Event('buzzer-update'));
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            syncStatus = 'err';
+            window.dispatchEvent(new Event('buzzer-update'));
+          }
+        });
+    }
+
+    async function ensureRoom() {
+      let id = getRoomFromUrl() || getLocalRoom();
+
+      if (id && id.length > 20) {
+        console.warn('Alte Room-ID verworfen:', id);
+        id = null;
+        try { localStorage.removeItem(LOCAL_ROOM_KEY); } catch (e) {}
+      }
+
+      if (id) {
+        roomId = id;
+        setLocalRoom(id);
+        try {
+          const remote = await fetchRemoteState(id);
+          if (remote) {
+            stateCache = normalizeState(remote);
+            saveLocalCache(stateCache);
+            lastRemoteHash = stateHash(stateCache);
+            syncStatus = 'ok';
+            subscribeToRoom(id);
+            // Alten aufgeblähten State (mit Bildern) auf dem Server durch schlanke Version ersetzen
+            try {
+              await pushRemoteState(id, stateCache);
+              lastRemoteHash = stateHash(stateForRemote(stateCache));
+            } catch (pe) {
+              console.warn('slim-push failed, versuche Room neu anzulegen', pe);
+              try {
+                await sb.from('rooms').delete().eq('id', id);
+                await sb.from('rooms').insert({ id, state: stateForRemote(stateCache) });
+                lastRemoteHash = stateHash(stateForRemote(stateCache));
+                syncStatus = 'ok';
+              } catch (pe2) {
+                console.warn('Room-Reset fehlgeschlagen', pe2);
+              }
+            }
+            return id;
+          }
+          const init = makeDefaultState();
+          const { error } = await sb.from('rooms').insert({ id, state: init });
+          if (error) throw error;
+          stateCache = init;
+          saveLocalCache(init);
+          lastRemoteHash = stateHash(init);
+          syncStatus = 'ok';
+          subscribeToRoom(id);
+          return id;
+        } catch (e) {
+          console.error('ensureRoom (existing) failed:', e);
+          syncStatus = 'err';
+          stateCache = normalizeState(loadLocalCache());
+          return id;
+        }
+      }
+
+      try {
+        id = await createRemoteRoom();
+        roomId = id;
+        setLocalRoom(id);
+        stateCache = makeDefaultState();
+        saveLocalCache(stateCache);
+        lastRemoteHash = stateHash(stateCache);
+        syncStatus = 'ok';
+        subscribeToRoom(id);
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', id);
+        window.history.replaceState({}, '', url.toString());
+        return id;
+      } catch (e) {
+        console.error('ensureRoom (create) failed:', e);
+        syncStatus = 'err';
+        roomId = null;
+        stateCache = normalizeState(loadLocalCache());
+        return null;
+      }
+    }
+
+    function getState() {
+      if (stateCache) return stateCache;
+      return loadLocalCache();
+    }
+
+    let lastSyncError = '';
+
+    async function saveState(state, opts) {
+      opts = opts || {};
+      stateCache = normalizeState(state);
+      saveLocalCache(stateCache);
+      window.dispatchEvent(new Event('buzzer-update'));
+
+      // Nur lokal speichern (z.B. während Bild-Uploads) – Remote erst bei Fertig / Buzzer
+      if (opts.localOnly) return;
+
+      if (!roomId) {
+        syncStatus = 'err';
+        lastSyncError = 'Kein Raum';
+        window.dispatchEvent(new Event('buzzer-update'));
+        return;
+      }
+      if (isSaving) return;
+      isSaving = true;
+      try {
+        await pushRemoteState(roomId, stateCache);
+        lastRemoteHash = stateHash(stateCache);
+        syncStatus = 'ok';
+        lastSyncError = '';
+      } catch (e) {
+        console.warn('push failed', e);
+        syncStatus = 'err';
+        lastSyncError = (e && e.message) ? e.message : 'Push fehlgeschlagen';
+      } finally {
+        isSaving = false;
+        window.dispatchEvent(new Event('buzzer-update'));
+      }
+    }
+
+    function updatePlayer(id, data) {
+      const state = getState();
+      state.players[id] = { ...state.players[id], ...data };
+      saveState(state);
+      return state;
+    }
+
+    function updateObsLayout(id, data) {
+      const state = getState();
+      state.obs[id] = { ...state.obs[id], ...data };
+      saveState(state);
+      return state;
+    }
+
+    // ===== URL mode =====
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode') || 'home';
+    const playerId = mode.startsWith('player') ? parseInt(mode.replace('player', ''), 10) : null;
+    const isObs = mode === 'obs' || /^obs[1-4]$/.test(mode);
+    const singleObsPlayer = /^obs([1-4])$/.test(mode) ? parseInt(mode.replace('obs', ''), 10) : null;
+
+    if (isObs && isAuthenticated()) {
+      document.body.classList.add('obs-mode');
+      document.documentElement.classList.add('obs-mode');
+      const logoEl = document.getElementById('logo');
+      if (logoEl) logoEl.style.display = 'none';
+    }
+
+    // ===== Render =====
+    const app = document.getElementById('app');
+    const obsStage = document.getElementById('obs-stage');
+    const obsPanel = document.getElementById('obs-panel');
+
+    let obsEditMode = false; // A = Position/Größe
+    let obsColorMode = false; // E = Farben
+    let obsSoundPanelOpen = false; // S = Sound-Lautstärke
+    let selectedObsPlayer = singleObsPlayer || 1;
+    let dragState = null;
+
+    function roomQuery() {
+      return roomId ? '&room=' + encodeURIComponent(roomId) : '';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderLogin() {
+      document.body.classList.remove('obs-mode');
+      document.documentElement.classList.remove('obs-mode');
+      const logoEl = document.getElementById('logo');
+      if (logoEl) logoEl.style.display = '';
+
+      app.innerHTML = `
+        <div class="login-wrap">
+          <h1>Quiztendo</h1>
+          <p class="subtitle">Raster &amp; Buzzer – Zugang geschützt</p>
+          <div class="login-card">
+            <label for="pw">Passwort eingeben</label>
+            <input type="password" id="pw" autocomplete="current-password" autofocus
+                   placeholder="••••••"
+                   onkeydown="if(event.key==='Enter'){tryLogin()}">
+            <div class="login-error" id="loginError"></div>
+            <button class="login-btn" onclick="tryLogin()">Entsperren</button>
+          </div>
+        </div>
+      `;
+      obsStage.innerHTML = '';
+      obsPanel.classList.remove('open');
+
+      setTimeout(() => {
+        const inp = document.getElementById('pw');
+        if (inp) inp.focus();
+      }, 50);
+    }
+
+    window.tryLogin = function() {
+      const inp = document.getElementById('pw');
+      const err = document.getElementById('loginError');
+      if (!inp) return;
+      const val = inp.value;
+      if (val === SITE_PASSWORD) {
+        setAuthenticated();
+        if (isObs) {
+          document.body.classList.add('obs-mode');
+          document.documentElement.classList.add('obs-mode');
+          const logoEl = document.getElementById('logo');
+          if (logoEl) logoEl.style.display = 'none';
+        }
+        ensureRoom().then(() => render());
+      } else {
+        if (err) err.textContent = 'Falsches Passwort';
+        inp.value = '';
+        inp.focus();
+      }
+    };
+
+    function render() {
+      if (!isAuthenticated()) {
+        renderLogin();
+        return;
+      }
+
+      const state = getState();
+
+      if (mode === 'home') {
+        const rq = roomQuery();
+        app.innerHTML = `
+          <h1>Quiztendo – Raster &amp; Buzzer</h1>
+          <p class="subtitle">Wähle deine Rolle</p>
+          <div class="card" style="text-align:center; max-width:420px">
+            ${roomId ? `<div class="room-badge">Raum-ID: <strong>${escapeHtml(roomId)}</strong><br><span style="opacity:0.7;font-size:0.8em">Alle Links enthalten den Raum</span></div>` : ''}
+            <div class="sync-status ${syncStatus === 'ok' ? 'ok' : (syncStatus === 'err' ? 'err' : '')}">
+              Sync: ${syncStatus === 'ok' ? '✓ Verbunden' : (syncStatus === 'err' ? '⚠ Offline / Fehler' : '…')}
+            </div>
+            <div class="home-links" style="margin-top:16px">
+              <a href="?mode=player1${rq}" class="player">Spieler 1</a>
+              <a href="?mode=player2${rq}" class="player">Spieler 2</a>
+              <a href="?mode=player3${rq}" class="player">Spieler 3</a>
+              <a href="?mode=player4${rq}" class="player">Spieler 4</a>
+              <a href="?mode=admin${rq}" class="admin">Kontrollzentrum (Admin)</a>
+              <a href="?mode=obs${rq}" class="obs">OBS – Alle 4 Buzzer</a>
+              <a href="?mode=obs1${rq}" class="obs">OBS Spieler 1 (einzeln)</a>
+              <a href="?mode=obs2${rq}" class="obs">OBS Spieler 2 (einzeln)</a>
+              <a href="?mode=obs3${rq}" class="obs">OBS Spieler 3 (einzeln)</a>
+              <a href="?mode=obs4${rq}" class="obs">OBS Spieler 4 (einzeln)</a>
+            </div>
+          </div>
+          <p class="note">
+            <strong>Ablauf:</strong> Admin lädt 5×5-Bilder hoch → „Fertig“ → Raster erscheint bei allen Spielern.<br>
+            Buzzer freischalten → Spieler drücken (Klick oder Leertaste) → OBS zeigt den Buzzenden an.
+          </p>
+        `;
+        obsStage.innerHTML = '';
+        obsPanel.classList.remove('open');
+        return;
+      }
+
+      if (mode === 'admin') {
+        renderAdmin(state);
+        return;
+      }
+
+      if (playerId >= 1 && playerId <= 4) {
+        renderPlayer(state, playerId);
+        return;
+      }
+
+      if (isObs) {
+        app.innerHTML = '';
+        maybePlayBuzzSound(state);
+        if (singleObsPlayer) {
+          renderSingleObs(state, singleObsPlayer);
+        } else {
+          renderObsStage(state);
+        }
+        if (obsEditMode || obsColorMode) renderObsPanel(state);
+        else obsPanel.classList.remove('open');
+        if (obsSoundPanelOpen) renderObsSoundPanel();
+        else document.getElementById('obs-sound-panel').classList.remove('open');
+        return;
+      }
+
+      app.innerHTML = `<h1>Ungültiger Modus</h1><p><a href="?" style="color:#ff8e8e">Zur Startseite</a></p>`;
+    }
+
+    // ===== Admin =====
+    function renderAdmin(state) {
+      maybePlayBuzzSound(state);
+      const gridImages = getGridImages();
+      let cells = '';
+      for (let i = 0; i < 25; i++) {
+        const src = gridImages[i];
+        cells += `
+          <div class="grid-cell" title="Bild ${i + 1}">
+            ${src
+              ? `<img src="${src}" alt="">`
+              : `<span class="placeholder">Bild ${i + 1}</span>`}
+            <input type="file" accept="image/*" onchange="onGridImage(${i}, this)">
+          </div>
+        `;
+      }
+
+      let pstats = '';
+      for (let i = 1; i <= 4; i++) {
+        const p = state.players[i];
+        pstats += `
+          <div class="pstat">
+            <input class="name-input" type="text" value="${escapeHtml(p.name)}"
+                   onchange="setPlayerName(${i}, this.value)"
+                   onkeydown="if(event.key==='Enter'){this.blur()}">
+            <div class="buzz ${p.buzzed ? 'on' : 'off'}">${p.buzzed ? '🔔 BUZZ!' : '—'}</div>
+          </div>
+        `;
+      }
+
+      const rq = roomQuery();
+      app.innerHTML = `
+        <h1>Kontrollzentrum</h1>
+        <p class="subtitle">5×5-Raster · Buzzer steuern</p>
+        <div class="sync-status ${syncStatus === 'ok' ? 'ok' : (syncStatus === 'err' ? 'err' : '')}" style="margin-bottom:10px">
+          Sync: ${syncStatus === 'ok' ? '✓ Verbunden' : (syncStatus === 'err' ? '⚠ Offline / Fehler' : '…')}
+          · Raster: ${state.gridPublished ? '✓ veröffentlicht' : 'noch nicht veröffentlicht'}
+          · Buzzer: ${state.buzzerLocked ? '🔒 gesperrt' : '🟢 freigeschaltet'}
+          ${syncStatus === 'err' && lastSyncError ? '<br><span style="color:#ff8a80;font-size:0.85em">' + escapeHtml(lastSyncError) + '</span>' : ''}
+        </div>
+
+        <div class="admin-layout">
+          <div class="grid-section">
+            <h2>5×5 Bilderraster (exakt quadratisch)</h2>
+            <div class="grid-5x5">${cells}</div>
+            <div class="grid-actions">
+              <button class="btn btn-primary" onclick="publishGrid()">Fertig – Raster an Spieler senden</button>
+              <button class="btn btn-secondary" onclick="clearGrid()">Raster leeren</button>
+            </div>
+          </div>
+
+          <div class="grid-section">
+            <h2>Buzzer-Steuerung</h2>
+            <div class="buzzer-controls">
+              <button class="btn btn-green" onclick="setBuzzerLocked(false)">Alle Buzzer freischalten</button>
+              <button class="btn btn-red" onclick="setBuzzerLocked(true)">Alle Buzzer sperren</button>
+              <button class="btn btn-secondary" onclick="resetAllBuzzers()">Buzz-Status zurücksetzen</button>
+            </div>
+            <div class="player-status-row">${pstats}</div>
+          </div>
+        </div>
+
+        <div class="links">
+          <p style="margin-bottom:8px;opacity:0.7">Links:</p>
+          <a href="?mode=player1${rq}" target="_blank">Spieler 1</a>
+          <a href="?mode=player2${rq}" target="_blank">Spieler 2</a>
+          <a href="?mode=player3${rq}" target="_blank">Spieler 3</a>
+          <a href="?mode=player4${rq}" target="_blank">Spieler 4</a>
+          <a href="?mode=obs${rq}" target="_blank">OBS Alle</a>
+        </div>
+        <p class="note">
+          Bilder werden lokal gespeichert und beim <strong>„Fertig“</strong> per Live-Broadcast an alle Spieler-Geräte geschickt (nicht über die Datenbank).<br>
+          Dadurch bleibt der Buzzer-Sync immer schnell und stabil – unabhängig von der Bildgröße.
+        </p>
+      `;
+      obsStage.innerHTML = '';
+      obsPanel.classList.remove('open');
+    }
+
+    window.onGridImage = function(index, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('Bitte eine Bilddatei wählen.');
+        return;
+      }
+      if (file.size > 4 * 1024 * 1024) {
+        if (!confirm('Datei ist sehr groß (' + Math.round(file.size / 1024) + ' KB). Wird verkleinert. Fortfahren?')) {
+          input.value = '';
+          return;
+        }
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const compressed = await compressImage(reader.result, 120, 0.65);
+          const images = loadLocalGrid();
+          images[index] = compressed;
+          saveLocalGrid(images);
+          render();
+        } catch (e) {
+          console.error(e);
+          alert('Bild konnte nicht verarbeitet werden: ' + (e.message || e));
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.publishGrid = async function() {
+      const state = getState();
+      state.gridPublished = true;
+      state.gridVersion = (state.gridVersion || 0) + 1;
+      // Nur das schlanke Flag an Supabase – Bilder per Broadcast
+      await saveState(state);
+      broadcastGrid();
+      // Nochmal kurz verzögert senden (falls Geräte gerade joinen)
+      setTimeout(() => broadcastGrid(), 400);
+      setTimeout(() => broadcastGrid(), 1200);
+      render();
+      if (syncStatus === 'err') {
+        alert('Sync fehlgeschlagen: ' + (lastSyncError || 'unbekannt'));
+      }
+    };
+
+    window.clearGrid = async function() {
+      if (!confirm('Gesamtes Raster leeren und Veröffentlichung zurücknehmen?')) return;
+      saveLocalGrid(Array(25).fill(null));
+      const state = getState();
+      state.gridPublished = false;
+      state.gridVersion = (state.gridVersion || 0) + 1;
+      await saveState(state);
+      broadcastGrid();
+      localDim = Array(25).fill(false);
+      cellColorCache = {};
+      render();
+    };
+
+    window.setBuzzerLocked = async function(locked) {
+      const state = getState();
+      state.buzzerLocked = !!locked;
+      // Beim Sperren und beim erneuten Freischalten Buzz-Status zurücksetzen
+      // → exklusives Buzzern: nach einem Buzz muss Admin freischalten/resetten
+      for (let i = 1; i <= 4; i++) {
+        state.players[i].buzzed = false;
+        state.players[i].solutionIndex = null;
+        state.players[i].buzzedAt = null;
+      }
+      // Lokales Lösungsfeld leeren (Bild erscheint wieder im Raster)
+      localSolutionIndex = null;
+      await saveState(state);
+      render();
+    };
+
+    window.resetAllBuzzers = async function() {
+      const state = getState();
+      for (let i = 1; i <= 4; i++) {
+        state.players[i].buzzed = false;
+        state.players[i].solutionIndex = null;
+        state.players[i].buzzedAt = null;
+      }
+      localSolutionIndex = null;
+      await saveState(state);
+      render();
+    };
+
+    window.setPlayerName = function(id, name) {
+      const trimmed = (name || '').trim() || DEFAULT_NAMES[id];
+      updatePlayer(id, { name: trimmed });
+      render();
+    };
+
+    // ===== Player =====
+    function renderPlayer(state, pid) {
+      maybePlayBuzzSound(state);
+      const p = state.players[pid];
+      const locked = state.buzzerLocked;
+      const buzzed = p.buzzed;
+      const otherBuzzed = getBuzzedPlayer(state);
+      const someoneElseBuzzed = otherBuzzed && otherBuzzed.id !== pid;
+      const hasSolution = localSolutionIndex !== null && localSolutionIndex >= 0;
+      const canBuzz = !locked && !buzzed && !someoneElseBuzzed && hasSolution;
+      const armed = canBuzz;
+
+      const gridImages = getGridImages();
+      const hasAnyImage = gridImages.some(x => x);
+      let gridHtml = '';
+      if (!state.gridPublished || !hasAnyImage) {
+        for (let i = 0; i < 25; i++) {
+          gridHtml += `<div class="player-cell empty">—</div>`;
+        }
+        if (state.gridPublished && !hasAnyImage) requestGrid();
+      } else {
+        for (let i = 0; i < 25; i++) {
+          const src = gridImages[i];
+          const dim = localDim[i];
+          const inSol = localSolutionIndex === i;
+          if (src) {
+            const bg = cellColorCache[i] || 'rgba(40,20,20,0.5)';
+            gridHtml += `
+              <div class="player-cell ${dim ? 'dimmed' : ''} ${inSol ? 'in-solution' : ''}"
+                   data-idx="${i}"
+                   style="background:${bg}"
+                   oncontextmenu="onSolutionPick(event, ${i})"
+                   onpointerdown="onCellPointerDown(event, ${i})"
+                   onpointerup="onCellPointerUp(event, ${i})"
+                   onpointerleave="onCellPointerCancel()"
+                   onpointercancel="onCellPointerCancel()">
+                <img src="${src}" alt="" draggable="false">
+              </div>
+            `;
+          } else {
+            gridHtml += `<div class="player-cell empty">—</div>`;
+          }
+        }
+      }
+
+      let statusClass = 'open';
+      let statusText = hasSolution ? 'Bereit – Space oder Klick' : '—';
+      if (locked) {
+        statusClass = 'locked';
+        statusText = '🔒 Gesperrt durch Admin';
+      } else if (buzzed) {
+        statusClass = 'locked';
+        statusText = '✓ Gebuzzert';
+      } else if (someoneElseBuzzed) {
+        statusClass = 'someone';
+        statusText = '🔔 ' + escapeHtml(otherBuzzed.name) + ' hat gebuzzert!';
+      }
+
+      const volPct = Math.round(buzzerVolume * 100);
+      const solSrc = hasSolution ? gridImages[localSolutionIndex] : null;
+
+      app.innerHTML = `
+        <div class="volume-control">
+          <label for="volSlider">🔊 Buzzer</label>
+          <input type="range" id="volSlider" min="0" max="100" value="${volPct}"
+                 oninput="onVolumeChange(this.value)">
+          <span class="vol-value" id="volValue">${volPct}%</span>
+        </div>
+        <div class="player-title-row">
+          <h1>${escapeHtml(p.name)}</h1>
+          <div class="grid-bulk-btns">
+            <button type="button" class="btn-all-gray" onclick="setAllDim(true)">Alle Grau</button>
+            <button type="button" class="btn-all-color" onclick="setAllDim(false)">Alle Farbig</button>
+          </div>
+        </div>
+        <div class="player-room">
+          <div class="buzzer-side">
+            <div class="solution-slot-wrap">
+              <button class="solution-clear-btn" ${hasSolution && !buzzed ? '' : 'disabled'}
+                      onclick="clearSolution()">Lösung entfernen</button>
+              <div class="solution-slot ${solSrc ? 'filled' : ''}" title="Rechtsklick auf Rasterbild = hier einfügen">
+                ${solSrc
+                  ? `<img src="${solSrc}" alt="Lösung" draggable="false">`
+                  : `<span class="plus">+</span>`}
+              </div>
+            </div>
+            <button class="buzzer-btn ${armed ? 'armed' : ''} ${buzzed ? 'buzzed' : ''}"
+                    id="buzzerBtn"
+                    ${canBuzz ? '' : 'disabled'}
+                    onclick="doBuzz()">
+              <span class="mark">!</span>
+            </button>
+            <div class="status ${statusClass}">
+              ${statusText}
+            </div>
+          </div>
+          <div class="grid-side">
+            <div class="player-grid">${gridHtml}</div>
+            <p class="note" style="margin-top:12px; font-size:0.95rem">
+              ${!state.gridPublished
+                ? 'Raster noch nicht vom Admin veröffentlicht'
+                : (!hasAnyImage
+                  ? 'Raster wird geladen…'
+                  : 'Finde schnellstmöglich den passenden Gegner!')}
+            </p>
+          </div>
+        </div>
+      `;
+      obsStage.innerHTML = '';
+      obsPanel.classList.remove('open');
+      document.getElementById('obs-sound-panel').classList.remove('open');
+      // Zell-Hintergründe an Bildfarbe anpassen
+      setTimeout(tintPlayerCells, 30);
+    }
+
+    window.onVolumeChange = function(val) {
+      const n = parseInt(val, 10);
+      if (isNaN(n)) return;
+      setBuzzerVolume(n / 100);
+      const el = document.getElementById('volValue');
+      if (el) el.textContent = n + '%';
+      const obsVal = document.getElementById('obsVolValue');
+      if (obsVal) obsVal.textContent = n + '%';
+      const obsSlider = document.getElementById('obsVolSlider');
+      if (obsSlider) obsSlider.value = n;
+    };
+
+    window.setAllDim = function(gray) {
+      for (let i = 0; i < 25; i++) {
+        if (localSolutionIndex === i) continue;
+        localDim[i] = !!gray;
+      }
+      const state = getState();
+      if (playerId) renderPlayer(state, playerId);
+    };
+
+    window.toggleDim = function(index) {
+      if (localSolutionIndex === index) return;
+      localDim[index] = !localDim[index];
+      const state = getState();
+      if (playerId) renderPlayer(state, playerId);
+    };
+
+    window.onSolutionPick = function(e, index) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const state = getState();
+      if (state.players[playerId] && state.players[playerId].buzzed) return;
+      const images = getGridImages();
+      if (!images[index]) return;
+      localSolutionIndex = index;
+      localDim[index] = false;
+      if (playerId) renderPlayer(state, playerId);
+    };
+
+    window.clearSolution = function() {
+      const state = getState();
+      if (state.players[playerId] && state.players[playerId].buzzed) return;
+      localSolutionIndex = null;
+      if (playerId) renderPlayer(state, playerId);
+    };
+
+    window.onCellPointerDown = function(e, index) {
+      if (e.button === 2) return; // Rechtsklick separat
+      longPressFired = false;
+      if (longPressTimer) clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        longPressFired = true;
+        longPressTimer = null;
+        // Vibration falls verfügbar
+        try { if (navigator.vibrate) navigator.vibrate(30); } catch (err) {}
+        onSolutionPick(null, index);
+      }, LONG_PRESS_MS);
+    };
+
+    window.onCellPointerUp = function(e, index) {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+      if (longPressFired) {
+        longPressFired = false;
+        return; // kein Dim-Toggle nach Long-Press
+      }
+      if (e && e.button === 2) return;
+      toggleDim(index);
+    };
+
+    window.onCellPointerCancel = function() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    };
+
+    /** Durchschnittsfarbe eines Bildes → dunkler Zell-Hintergrund */
+    function sampleImageAvgColor(img) {
+      try {
+        const w = 16, h = 16;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const a = data[i + 3];
+          if (a < 128) continue;
+          r += data[i]; g += data[i + 1]; b += data[i + 2];
+          n++;
+        }
+        if (!n) return null;
+        r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+        // abdunkeln für Rahmen/Hintergrund
+        const f = 0.45;
+        r = Math.round(r * f);
+        g = Math.round(g * f);
+        b = Math.round(b * f);
+        return 'rgb(' + r + ',' + g + ',' + b + ')';
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function tintPlayerCells() {
+      const cells = document.querySelectorAll('.player-grid .player-cell[data-idx]');
+      cells.forEach((cell) => {
+        const idx = parseInt(cell.getAttribute('data-idx'), 10);
+        if (isNaN(idx)) return;
+        if (cellColorCache[idx]) {
+          cell.style.background = cellColorCache[idx];
+          return;
+        }
+        const img = cell.querySelector('img');
+        if (!img) return;
+        const apply = () => {
+          const col = sampleImageAvgColor(img);
+          if (col) {
+            cellColorCache[idx] = col;
+            cell.style.background = col;
+          }
+        };
+        if (img.complete && img.naturalWidth) apply();
+        else img.addEventListener('load', apply, { once: true });
+      });
+    }
+
+    window.doBuzz = function() {
+      const state = getState();
+      if (state.buzzerLocked) return;
+      if (state.players[playerId].buzzed) return;
+      if (anyoneBuzzed(state)) return;
+      if (localSolutionIndex === null || localSolutionIndex < 0) return;
+      const images = getGridImages();
+      if (!images[localSolutionIndex]) return;
+      updatePlayer(playerId, {
+        buzzed: true,
+        solutionIndex: localSolutionIndex,
+        buzzedAt: Date.now()
+      });
+      playBuzzerSound();
+      lastBuzzSoundHash = String(playerId);
+      render();
+    };
+
+    // Spacebar
+    document.addEventListener('keydown', (e) => {
+      if (!isAuthenticated()) return;
+
+      if (playerId >= 1 && playerId <= 4) {
+        if (e.code === 'Space' || e.key === ' ') {
+          const tag = (e.target && e.target.tagName) || '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          e.preventDefault();
+          doBuzz();
+        }
+      }
+
+      if (isObs) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+
+        if (e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          obsEditMode = !obsEditMode;
+          if (obsEditMode) {
+            obsColorMode = false;
+            obsSoundPanelOpen = false;
+          }
+          render();
+        }
+        if (e.key === 'e' || e.key === 'E') {
+          e.preventDefault();
+          obsColorMode = !obsColorMode;
+          if (obsColorMode) {
+            obsEditMode = false;
+            obsSoundPanelOpen = false;
+          }
+          render();
+        }
+        if (e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          obsSoundPanelOpen = !obsSoundPanelOpen;
+          if (obsSoundPanelOpen) {
+            obsEditMode = false;
+            obsColorMode = false;
+          }
+          render();
+        }
+        if (e.key === 'Escape') {
+          obsEditMode = false;
+          obsColorMode = false;
+          obsSoundPanelOpen = false;
+          render();
+        }
+      }
+    });
+
+    // ===== OBS =====
+    // Zeitpunkt, wann DIESER Client den Buzz erstmals gesehen hat (unabhängig von Netz-Latenz)
+    const localBuzzSeenAt = { 1: null, 2: null, 3: null, 4: null };
+
+    function getObsContent(state, pid, size, color) {
+      const p = state.players[pid] || {};
+      const active = !!p.buzzed;
+      if (!active) {
+        localBuzzSeenAt[pid] = null;
+        return `<div class="obs-circle"
+               style="width:${size}px; height:${size}px; font-size:${Math.round(size * 0.55)}px; color:${color}; border-color:rgba(255,255,255,0.25);">
+            <span class="mark" style="opacity:0">!</span>
+          </div>`;
+      }
+      // Timer startet lokal, sobald OBS den Buzz empfängt – nicht an Handy-/PC-Uhrzeit
+      if (!localBuzzSeenAt[pid]) localBuzzSeenAt[pid] = Date.now();
+      const elapsed = Date.now() - localBuzzSeenAt[pid];
+      const showImage = elapsed >= 3000;
+      if (showImage && p.solutionIndex != null) {
+        const images = getGridImages();
+        const src = images[p.solutionIndex];
+        if (src) {
+          return `<div class="obs-circle solution-img"
+                 style="width:${size}px; height:${size}px;">
+              <img src="${src}" alt="">
+            </div>`;
+        }
+        // Bild noch nicht da – anfordern und weiter blinken
+        if (state.gridPublished) requestGrid();
+      }
+      // Erste 3 Sekunden: farbiges Feld + ! blinken gemeinsam
+      return `<div class="obs-circle active"
+             style="width:${size}px; height:${size}px; font-size:${Math.round(size * 0.55)}px; color:${color}; border-color:${color};">
+          <span class="mark">!</span>
+        </div>`;
+    }
+
+    function renderSingleObs(state, pid) {
+      const layout = state.obs[pid] || DEFAULT_OBS[pid];
+      const size = layout.size || 110;
+      const color = layout.color || '#ff1744';
+      obsStage.innerHTML = `
+        <div class="obs-buzzer-box ${obsEditMode ? 'edit-mode' : ''}" data-player="${pid}"
+             style="left:50%; top:50%; transform:translate(-50%,-50%);">
+          ${getObsContent(state, pid, size, color)}
+        </div>
+      `;
+    }
+
+    function renderObsStage(state) {
+      let html = '';
+      for (let i = 1; i <= 4; i++) {
+        const layout = state.obs[i] || DEFAULT_OBS[i];
+        const size = layout.size || 110;
+        const color = layout.color || DEFAULT_OBS[i].color;
+        html += `
+          <div class="obs-buzzer-box ${obsEditMode ? 'edit-mode' : ''}"
+               data-player="${i}"
+               style="left:${layout.x}%; top:${layout.y}%;"
+               onmousedown="startDrag(event, ${i})">
+            ${getObsContent(state, i, size, color)}
+          </div>
+        `;
+      }
+      obsStage.innerHTML = html;
+    }
+
+    function renderObsPanel(state) {
+      if (singleObsPlayer) {
+        const pid = singleObsPlayer;
+        const layout = state.obs[pid] || DEFAULT_OBS[pid];
+        obsPanel.innerHTML = `
+          <h3>OBS – Spieler ${pid}</h3>
+          <p class="panel-hint" style="margin-bottom:12px">
+            <strong>A</strong> = Position/Größe · <strong>E</strong> = Farbe · Escape = schließen
+          </p>
+          ${obsEditMode ? `
+            <div class="panel-section">
+              <label>Größe (px)</label>
+              <input type="number" value="${layout.size}" min="40" max="400" step="5"
+                     onchange="setObsPropFor(${pid}, 'size', parseInt(this.value,10))">
+            </div>
+          ` : ''}
+          ${obsColorMode ? `
+            <div class="panel-section">
+              <label>Farbe</label>
+              <div class="color-swatches">
+                ${COLOR_PALETTE.map(c => `
+                  <div class="color-swatch ${c === layout.color ? 'active' : ''}"
+                       style="background:${c}"
+                       onclick="setObsPropFor(${pid}, 'color', '${c}')"
+                       title="${c}"></div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <button class="panel-btn secondary" onclick="resetObsLayout()">Layout zurücksetzen</button>
+          <button class="panel-btn primary" onclick="closeObsPanels()">Schließen</button>
+        `;
+        obsPanel.classList.add('open');
+        return;
+      }
+
+      const cols = [1, 2, 3, 4].map(pid => {
+        const layout = state.obs[pid] || DEFAULT_OBS[pid];
+        const name = state.players[pid]?.name || DEFAULT_NAMES[pid];
+        return `
+          <div class="obs-player-col">
+            <h4>${escapeHtml(name)}</h4>
+            ${obsEditMode ? `
+              <div class="panel-section">
+                <label>X %</label>
+                <input type="number" value="${layout.x}" min="0" max="100" step="0.1"
+                       onchange="setObsPropFor(${pid}, 'x', parseFloat(this.value))">
+                <label>Y %</label>
+                <input type="number" value="${layout.y}" min="0" max="100" step="0.5"
+                       onchange="setObsPropFor(${pid}, 'y', parseFloat(this.value))">
+                <label>Größe (px)</label>
+                <input type="number" value="${layout.size}" min="40" max="400" step="5"
+                       onchange="setObsPropFor(${pid}, 'size', parseInt(this.value,10))">
+              </div>
+            ` : ''}
+            ${obsColorMode ? `
+              <div class="panel-section">
+                <label>Farbe</label>
+                <div class="color-swatches">
+                  ${COLOR_PALETTE.map(c => `
+                    <div class="color-swatch ${c === layout.color ? 'active' : ''}"
+                         style="background:${c}"
+                         onclick="setObsPropFor(${pid}, 'color', '${c}')"
+                         title="${c}"></div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      obsPanel.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0">OBS Buzzer – ${obsEditMode ? 'Position & Größe' : 'Farben'}</h3>
+          <div style="display:flex; gap:8px;">
+            <button class="panel-btn secondary" style="width:auto; margin:0; padding:8px 14px" onclick="resetObsLayout()">Zurücksetzen</button>
+            <button class="panel-btn primary" style="width:auto; margin:0; padding:8px 14px" onclick="closeObsPanels()">Schließen</button>
+          </div>
+        </div>
+        <p class="panel-hint" style="margin-bottom:12px">
+          <strong>A</strong> = Position/Größe · <strong>E</strong> = Farben · Ziehen der Kreise zum Verschieben · Escape = schließen
+        </p>
+        <div class="obs-panel-grid">${cols}</div>
+      `;
+      obsPanel.classList.add('open');
+    }
+
+    window.closeObsPanels = function() {
+      obsEditMode = false;
+      obsColorMode = false;
+      obsSoundPanelOpen = false;
+      render();
+    };
+
+    function renderObsSoundPanel() {
+      const volPct = Math.round(buzzerVolume * 100);
+      const panel = document.getElementById('obs-sound-panel');
+      panel.innerHTML = `
+        <h3>🔊 Buzzer-Lautstärke</h3>
+        <label for="obsVolSlider">Lautstärke</label>
+        <input type="range" id="obsVolSlider" min="0" max="100" value="${volPct}"
+               oninput="onVolumeChange(this.value)">
+        <div style="text-align:center; font-weight:600; margin-bottom:8px">
+          <span id="obsVolValue">${volPct}%</span>
+        </div>
+        <button class="panel-btn secondary" onclick="playBuzzerSound()">Test-Sound</button>
+        <button class="panel-btn primary" onclick="obsSoundPanelOpen=false; render();">Schließen</button>
+        <p class="panel-hint">
+          <strong>S</strong> = Sound-Einstellungen · Escape = schließen<br>
+          Gilt nur für diese Browser-Quelle in OBS.
+        </p>
+      `;
+      panel.classList.add('open');
+    }
+
+    window.setObsPropFor = function(pid, key, value) {
+      if (isNaN(value) && (key === 'x' || key === 'y' || key === 'size')) return;
+      if (key === 'x') value = Math.max(0, Math.min(100, value));
+      if (key === 'y') value = Math.max(0, Math.min(100, value));
+      if (key === 'size') value = Math.max(40, Math.min(400, value));
+      updateObsLayout(pid, { [key]: value });
+      render();
+    };
+
+    window.resetObsLayout = function() {
+      const state = getState();
+      if (singleObsPlayer) {
+        state.obs[singleObsPlayer] = { ...DEFAULT_OBS[singleObsPlayer] };
+      } else {
+        state.obs = JSON.parse(JSON.stringify(DEFAULT_OBS));
+      }
+      saveState(state);
+      render();
+    };
+
+    window.startDrag = function(e, id) {
+      if (!obsEditMode || singleObsPlayer) return;
+      e.preventDefault();
+      selectedObsPlayer = id;
+      const state = getState();
+      const layout = state.obs[id];
+      dragState = {
+        id,
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: layout.x,
+        origY: layout.y
+      };
+      document.addEventListener('mousemove', onDrag);
+      document.addEventListener('mouseup', endDrag);
+    };
+
+    function onDrag(e) {
+      if (!dragState) return;
+      const dx = ((e.clientX - dragState.startX) / window.innerWidth) * 100;
+      const dy = ((e.clientY - dragState.startY) / window.innerHeight) * 100;
+      let newX = Math.max(0, Math.min(95, dragState.origX + dx));
+      let newY = Math.max(0, Math.min(95, dragState.origY + dy));
+      updateObsLayout(dragState.id, { x: Math.round(newX * 10) / 10, y: Math.round(newY * 10) / 10 });
+      const box = document.querySelector(`.obs-buzzer-box[data-player="${dragState.id}"]`);
+      if (box) {
+        box.style.left = newX + '%';
+        box.style.top = newY + '%';
+      }
+    }
+
+    function endDrag() {
+      dragState = null;
+      document.removeEventListener('mousemove', onDrag);
+      document.removeEventListener('mouseup', endDrag);
+      render();
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === LOCAL_CACHE_KEY && isAuthenticated()) {
+        stateCache = loadLocalCache();
+        render();
+      }
+    });
+
+    window.addEventListener('buzzer-update', () => {
+      if (!isAuthenticated()) return;
+      // Admin hat zurückgesetzt → lokales Lösungsfeld leeren
+      try {
+        const st = getState();
+        if (st && !anyoneBuzzed(st)) {
+          let allClear = true;
+          for (let i = 1; i <= 4; i++) {
+            if (st.players[i] && st.players[i].solutionIndex != null) allClear = false;
+          }
+          if (allClear) localSolutionIndex = null;
+        }
+      } catch (e) {}
+      render();
+    });
+
+    // Boot
+    (async function boot() {
+      if (isAuthenticated()) {
+        await ensureRoom();
+        // Aktuellen Buzz-Stand als "bereits gehört" markieren, damit kein Sound beim Laden kommt
+        lastBuzzSoundHash = buzzHash(getState());
+      }
+      render();
+      setInterval(() => {
+        if (!isAuthenticated()) return;
+        if (isObs || mode === 'admin' || playerId) render();
+      }, 500);
+    })();
+  </script>
+</body>
+</html>
